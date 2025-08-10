@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Books</title>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f0f0f0;color:#111}
+.logo img{width:150px;max-width:60vw;height:auto;margin-top:20px;display:block;margin-left:auto;margin-right:auto}
+@media(min-width:600px){.logo img{width:200px}}
+h1{text-align:center;margin:10px 0 6px}
+.search{text-align:center;margin:15px 0}
+.search input{padding:8px;width:90%;max-width:420px;border-radius:6px;border:1px solid #ccc}
+.table-wrap{padding:10px;display:flex;justify-content:center}
+table{width:100%;max-width:980px;border-collapse:collapse;background:#fff}
+th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+th{background:#fafafa;font-weight:700}
+.no-record{padding:18px;text-align:center;color:#666}
+footer{text-align:center;margin:18px 0;color:#666}
+</style>
+</head>
+<body>
+<div class="logo"><img src="pgp-logo.png" alt="PGP Logo"></div>
+<h1 id="deptTitle">Books</h1>
+<div class="search"><input id="search" placeholder="Search by any column"></div>
+<div class="table-wrap" id="tableWrap"></div>
+<footer>© SELVAMURUGAN S</footer>
+<script>
+function getParam(name){{return new URLSearchParams(location.search).get(name);}}
+const deptKey = decodeURIComponent(getParam('dept_key') || '');
+document.getElementById('deptTitle').textContent = deptKey ? deptKey + ' - Books' : 'Books';
+let books = [];
+function buildTable(list){{
+  const wrap = document.getElementById('tableWrap');
+  wrap.innerHTML = '';
+  if(!list.length){{
+    wrap.innerHTML = '<div class="no-record">No records found</div>';
+    return;
+  }}
+  let html = '<table><thead><tr><th>Serial No</th><th>Title</th><th>Author</th><th>Year</th><th>Price</th><th>Status</th><th>Department</th></tr></thead><tbody>';
+  list.forEach((item,i)=>{{
+    let title='',author='',year='',price='',status='',department='';
+    if(typeof item==='object'){{
+      for(const k in item){{
+        const v=item[k];
+        const lk=k.toLowerCase();
+        if(lk.includes('title')||lk.includes('book')||lk.includes('name')) title=title||v;
+        else if(lk.includes('author')) author=author||v;
+        else if(lk.includes('year')) year=year||v;
+        else if(lk.includes('price')) price=price||v;
+        else if(lk.includes('status')) status=status||v;
+        else if(lk.includes('department')) department=department||v;
+      }}
+    }} else {{title=item;}}
+    html += `<tr><td>${i+1}</td><td>${title||''}</td><td>${author||''}</td><td>${year||''}</td><td>${price||''}</td><td>${status||''}</td><td>${department||''}</td></tr>`;
+  }});
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}}
+fetch('library_books.json').then(r=>r.json()).then(data=>{{
+  books = Array.isArray(data[deptKey]) ? data[deptKey].filter(Boolean) : [];
+  buildTable(books);
+}});
+document.getElementById('search').addEventListener('input',function(){{
+  const q=this.value.trim().toLowerCase();
+  if(!q){{buildTable(books);return;}}
+  const filtered=books.filter(item=>{{
+    let s='';
+    if(typeof item==='object'){{for(const k in item) s+=' '+(item[k]||'');}}
+    else s=String(item);
+    return s.toLowerCase().includes(q);
+  }});
+  buildTable(filtered);
+}});
+</script>
+</body>
+</html>
